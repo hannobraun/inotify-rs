@@ -1,13 +1,12 @@
 use std::{io, mem, os::unix::io::RawFd, path::Path};
 
-use inotify_sys as ffi;
 use libc::{c_void, size_t};
 
-const INOTIFY_EVENT_SIZE: usize = mem::size_of::<ffi::inotify_event>() + 257;
+const INOTIFY_EVENT_SIZE: usize = mem::size_of::<libc::inotify_event>() + 257;
 
 pub fn read_into_buffer(fd: RawFd, buffer: &mut [u8]) -> isize {
     unsafe {
-        ffi::read(
+        libc::read(
             fd,
             buffer.as_mut_ptr() as *mut c_void,
             buffer.len() as size_t,

@@ -424,7 +424,7 @@ async fn it_should_yield_all_events_with_small_buffer() {
         File::create(&file_path).expect("Failed to create file");
     }
 
-    let event_struct_size = mem::size_of::<inotify_sys::inotify_event>();
+    let event_struct_size = mem::size_of::<libc::inotify_event>();
     let name_len_padded = 4; // "0\0" padded to 4-byte alignment
     let single_event_size = event_struct_size + name_len_padded;
 

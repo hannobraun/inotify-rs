@@ -4,8 +4,6 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
-use inotify_sys as ffi;
-
 use crate::util;
 
 /// A RAII guard around a `RawFd` that closes it automatically on drop.
@@ -43,7 +41,7 @@ impl Drop for FdGuard {
     fn drop(&mut self) {
         if self.close_on_drop.load(Ordering::Acquire) {
             unsafe {
-                ffi::close(self.fd);
+                libc::close(self.fd);
             }
         }
     }

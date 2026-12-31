@@ -23,7 +23,6 @@ stream = ["futures-util", "tokio"]
 
 [dependencies]
 bitflags = "2"
-inotify-sys = "0.1.8"
 libc = "0.2"
 
 [dependencies.futures-util]
