@@ -138,6 +138,31 @@ async fn it_should_watch_a_file_after_converting_back_from_eventstream() {
     assert!(num_events > 0);
 }
 
+#[cfg(feature = "stream")]
+#[tokio::test]
+async fn it_should_keep_an_event_stream_working_after_inotify_is_closed() {
+    let mut testdir = TestDir::new();
+    let (path, mut file) = testdir.new_file();
+
+    let mut inotify = Inotify::init().unwrap();
+    let watch = inotify.watches().add(&path, WatchMask::MODIFY).unwrap();
+
+    let mut buffer = [0; 1024];
+    // Only the deprecated method lets the `Inotify` outlive the creation of a stream.
+    #[allow(deprecated)]
+    let mut stream = inotify.event_stream(&mut buffer[..]).unwrap();
+    inotify.close().unwrap();
+
+    write_to(&mut file);
+
+    let event = tokio::time::timeout(std::time::Duration::from_secs(5), stream.next())
+        .await
+        .expect("timed out waiting for an event")
+        .unwrap()
+        .unwrap();
+    assert_eq!(watch, event.wd);
+}
+
 #[test]
 fn it_should_return_immediately_if_no_events_are_available() {
     let mut inotify = Inotify::init().unwrap();
