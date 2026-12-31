@@ -5,7 +5,6 @@ use std::{
     sync::{atomic::AtomicBool, Arc},
 };
 
-use inotify_sys as ffi;
 use libc::{fcntl, F_GETFL, F_SETFL, O_NONBLOCK};
 
 use crate::events::Events;
@@ -78,7 +77,7 @@ impl Inotify {
             // helpful in understanding the issue of leaked file descriptors.
             // For what it's worth, there's a Rust issue about this:
             // https://github.com/rust-lang/rust/issues/12148
-            ffi::inotify_init1(ffi::IN_CLOEXEC | ffi::IN_NONBLOCK)
+            libc::inotify_init1(libc::IN_CLOEXEC | libc::IN_NONBLOCK)
         };
 
         if fd == -1 {
@@ -312,7 +311,7 @@ impl Inotify {
         // again, unless this flag here is cleared.
         self.fd.should_not_close();
 
-        match unsafe { ffi::close(**self.fd) } {
+        match unsafe { libc::close(**self.fd) } {
             0 => Ok(()),
             _ => Err(io::Error::last_os_error()),
         }

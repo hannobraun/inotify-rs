@@ -9,8 +9,6 @@ use std::{
     sync::{Arc, Weak},
 };
 
-use inotify_sys as ffi;
-
 use crate::fd_guard::FdGuard;
 
 bitflags! {
@@ -63,7 +61,7 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_ACCESS`].
-        const ACCESS = ffi::IN_ACCESS;
+        const ACCESS = libc::IN_ACCESS;
 
         /// Metadata (permissions, timestamps, ...) changed
         ///
@@ -71,7 +69,7 @@ bitflags! {
         /// directory itself, as well as objects inside the directory.
         ///
         /// See [`inotify_sys::IN_ATTRIB`].
-        const ATTRIB = ffi::IN_ATTRIB;
+        const ATTRIB = libc::IN_ATTRIB;
 
         /// File opened for writing was closed
         ///
@@ -79,7 +77,7 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_CLOSE_WRITE`].
-        const CLOSE_WRITE = ffi::IN_CLOSE_WRITE;
+        const CLOSE_WRITE = libc::IN_CLOSE_WRITE;
 
         /// File or directory not opened for writing was closed
         ///
@@ -87,7 +85,7 @@ bitflags! {
         /// directory itself, as well as objects inside the directory.
         ///
         /// See [`inotify_sys::IN_CLOSE_NOWRITE`].
-        const CLOSE_NOWRITE = ffi::IN_CLOSE_NOWRITE;
+        const CLOSE_NOWRITE = libc::IN_CLOSE_NOWRITE;
 
         /// File/directory created in watched directory
         ///
@@ -95,7 +93,7 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_CREATE`].
-        const CREATE = ffi::IN_CREATE;
+        const CREATE = libc::IN_CREATE;
 
         /// File/directory deleted from watched directory
         ///
@@ -103,12 +101,12 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_DELETE`].
-        const DELETE = ffi::IN_DELETE;
+        const DELETE = libc::IN_DELETE;
 
         /// Watched file/directory was deleted
         ///
         /// See [`inotify_sys::IN_DELETE_SELF`].
-        const DELETE_SELF = ffi::IN_DELETE_SELF;
+        const DELETE_SELF = libc::IN_DELETE_SELF;
 
         /// File was modified
         ///
@@ -116,12 +114,12 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_MODIFY`].
-        const MODIFY = ffi::IN_MODIFY;
+        const MODIFY = libc::IN_MODIFY;
 
         /// Watched file/directory was moved
         ///
         /// See [`inotify_sys::IN_MOVE_SELF`].
-        const MOVE_SELF = ffi::IN_MOVE_SELF;
+        const MOVE_SELF = libc::IN_MOVE_SELF;
 
         /// File was renamed/moved; watched directory contained old name
         ///
@@ -129,7 +127,7 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_MOVED_FROM`].
-        const MOVED_FROM = ffi::IN_MOVED_FROM;
+        const MOVED_FROM = libc::IN_MOVED_FROM;
 
         /// File was renamed/moved; watched directory contains new name
         ///
@@ -137,7 +135,7 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_MOVED_TO`].
-        const MOVED_TO = ffi::IN_MOVED_TO;
+        const MOVED_TO = libc::IN_MOVED_TO;
 
         /// File or directory was opened
         ///
@@ -145,7 +143,7 @@ bitflags! {
         /// directory itself, as well as objects inside the directory.
         ///
         /// See [`inotify_sys::IN_OPEN`].
-        const OPEN = ffi::IN_OPEN;
+        const OPEN = libc::IN_OPEN;
 
         /// Watch for all events
         ///
@@ -166,7 +164,7 @@ bitflags! {
         /// - [`OPEN`](Self::OPEN)
         ///
         /// See [`inotify_sys::IN_ALL_EVENTS`].
-        const ALL_EVENTS = ffi::IN_ALL_EVENTS;
+        const ALL_EVENTS = libc::IN_ALL_EVENTS;
 
         /// Watch for all move events
         ///
@@ -177,7 +175,7 @@ bitflags! {
         /// - [`MOVED_TO`](Self::MOVED_TO)
         ///
         /// See [`inotify_sys::IN_MOVE`].
-        const MOVE = ffi::IN_MOVE;
+        const MOVE = libc::IN_MOVE;
 
         /// Watch for all close events
         ///
@@ -188,37 +186,37 @@ bitflags! {
         /// - [`CLOSE_NOWRITE`](Self::CLOSE_NOWRITE)
         ///
         /// See [`inotify_sys::IN_CLOSE`].
-        const CLOSE = ffi::IN_CLOSE;
+        const CLOSE = libc::IN_CLOSE;
 
         /// Don't dereference the path if it is a symbolic link
         ///
         /// See [`inotify_sys::IN_DONT_FOLLOW`].
-        const DONT_FOLLOW = ffi::IN_DONT_FOLLOW;
+        const DONT_FOLLOW = libc::IN_DONT_FOLLOW;
 
         /// Filter events for directory entries that have been unlinked
         ///
         /// See [`inotify_sys::IN_EXCL_UNLINK`].
-        const EXCL_UNLINK = ffi::IN_EXCL_UNLINK;
+        const EXCL_UNLINK = libc::IN_EXCL_UNLINK;
 
         /// If a watch for the inode exists, amend it instead of replacing it. Conflicts with [`WatchMask::MASK_CREATE`].
         ///
         /// See [`inotify_sys::IN_MASK_ADD`].
-        const MASK_ADD = ffi::IN_MASK_ADD;
+        const MASK_ADD = libc::IN_MASK_ADD;
 
         /// Only create watches, errors if a watch on this inode already exists. Conflicts with [`WatchMask::MASK_ADD`].
         ///
         /// See [`inotify_sys::IN_MASK_CREATE`].
-        const MASK_CREATE = ffi::IN_MASK_CREATE;
+        const MASK_CREATE = libc::IN_MASK_CREATE;
 
         /// Only receive one event, then remove the watch
         ///
         /// See [`inotify_sys::IN_ONESHOT`].
-        const ONESHOT = ffi::IN_ONESHOT;
+        const ONESHOT = libc::IN_ONESHOT;
 
         /// Only watch path, if it is a directory
         ///
         /// See [`inotify_sys::IN_ONLYDIR`].
-        const ONLYDIR = ffi::IN_ONLYDIR;
+        const ONLYDIR = libc::IN_ONLYDIR;
     }
 }
 
@@ -326,7 +324,7 @@ impl Watches {
         let path = CString::new(path.as_ref().as_os_str().as_bytes())?;
 
         let wd =
-            unsafe { ffi::inotify_add_watch(**self.fd, path.as_ptr() as *const _, mask.bits()) };
+            unsafe { libc::inotify_add_watch(**self.fd, path.as_ptr() as *const _, mask.bits()) };
 
         match wd {
             -1 => Err(io::Error::last_os_error()),
@@ -395,7 +393,7 @@ impl Watches {
             ));
         }
 
-        let result = unsafe { ffi::inotify_rm_watch(**self.fd, wd.id) };
+        let result = unsafe { libc::inotify_rm_watch(**self.fd, wd.id) };
         match result {
             0 => Ok(()),
             -1 => Err(io::Error::last_os_error()),

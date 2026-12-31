@@ -91,7 +91,9 @@
 //! capacity but length `0`. Use `vec![0u8; 4096]` instead.
 
 #![deny(missing_docs)]
-#![deny(warnings)]
+// Temporary workaround for the purpose of an experiment. DO NOT MERGE.
+// Issue: https://github.com/hannobraun/inotify-rs/issues/270
+#![expect(warnings)]
 #![deny(missing_debug_implementations)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 

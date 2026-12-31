@@ -8,8 +8,6 @@ use std::{
     sync::Weak,
 };
 
-use inotify_sys as ffi;
-
 use crate::fd_guard::FdGuard;
 use crate::watches::WatchDescriptor;
 
@@ -100,7 +98,7 @@ pub struct Event<S> {
 }
 
 impl<'a> Event<&'a OsStr> {
-    fn new(fd: Weak<FdGuard>, event: &ffi::inotify_event, name: &'a OsStr) -> Self {
+    fn new(fd: Weak<FdGuard>, event: &libc::inotify_event, name: &'a OsStr) -> Self {
         let mask = EventMask::from_bits(event.mask)
             .expect("Failed to convert event mask. This indicates a bug.");
 
@@ -127,13 +125,13 @@ impl<'a> Event<&'a OsStr> {
     ///
     /// Panics if the buffer does not contain a full event, including its name.
     pub(crate) fn from_buffer(fd: Weak<FdGuard>, buffer: &'a [u8]) -> (usize, Self) {
-        let event_size = mem::size_of::<ffi::inotify_event>();
+        let event_size = mem::size_of::<libc::inotify_event>();
 
         // Make sure that the buffer is big enough to contain an event, without
         // the name. Otherwise we can't safely convert it to an `inotify_event`.
         assert!(buffer.len() >= event_size);
 
-        let ffi_event_ptr = buffer.as_ptr() as *const ffi::inotify_event;
+        let ffi_event_ptr = buffer.as_ptr() as *const libc::inotify_event;
 
         // We have a pointer to an `inotify_event`, pointing to the beginning of
         // `buffer`. Since we know, as per the assertion above, that there are
@@ -209,7 +207,7 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_ACCESS`].
-        const ACCESS = ffi::IN_ACCESS;
+        const ACCESS = libc::IN_ACCESS;
 
         /// Metadata (permissions, timestamps, ...) changed
         ///
@@ -217,7 +215,7 @@ bitflags! {
         /// directory itself, as well as objects inside the directory.
         ///
         /// See [`inotify_sys::IN_ATTRIB`].
-        const ATTRIB = ffi::IN_ATTRIB;
+        const ATTRIB = libc::IN_ATTRIB;
 
         /// File opened for writing was closed
         ///
@@ -225,7 +223,7 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_CLOSE_WRITE`].
-        const CLOSE_WRITE = ffi::IN_CLOSE_WRITE;
+        const CLOSE_WRITE = libc::IN_CLOSE_WRITE;
 
         /// File or directory not opened for writing was closed
         ///
@@ -233,7 +231,7 @@ bitflags! {
         /// directory itself, as well as objects inside the directory.
         ///
         /// See [`inotify_sys::IN_CLOSE_NOWRITE`].
-        const CLOSE_NOWRITE = ffi::IN_CLOSE_NOWRITE;
+        const CLOSE_NOWRITE = libc::IN_CLOSE_NOWRITE;
 
         /// File/directory created in watched directory
         ///
@@ -241,18 +239,18 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_CREATE`].
-        const CREATE = ffi::IN_CREATE;
+        const CREATE = libc::IN_CREATE;
 
         /// File/directory deleted from watched directory
         ///
         /// When watching a directory, this event is only triggered for objects
         /// inside the directory, not the directory itself.
-        const DELETE = ffi::IN_DELETE;
+        const DELETE = libc::IN_DELETE;
 
         /// Watched file/directory was deleted
         ///
         /// See [`inotify_sys::IN_DELETE_SELF`].
-        const DELETE_SELF = ffi::IN_DELETE_SELF;
+        const DELETE_SELF = libc::IN_DELETE_SELF;
 
         /// File was modified
         ///
@@ -260,12 +258,12 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_MODIFY`].
-        const MODIFY = ffi::IN_MODIFY;
+        const MODIFY = libc::IN_MODIFY;
 
         /// Watched file/directory was moved
         ///
         /// See [`inotify_sys::IN_MOVE_SELF`].
-        const MOVE_SELF = ffi::IN_MOVE_SELF;
+        const MOVE_SELF = libc::IN_MOVE_SELF;
 
         /// File was renamed/moved; watched directory contained old name
         ///
@@ -273,7 +271,7 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_MOVED_FROM`].
-        const MOVED_FROM = ffi::IN_MOVED_FROM;
+        const MOVED_FROM = libc::IN_MOVED_FROM;
 
         /// File was renamed/moved; watched directory contains new name
         ///
@@ -281,7 +279,7 @@ bitflags! {
         /// inside the directory, not the directory itself.
         ///
         /// See [`inotify_sys::IN_MOVED_TO`].
-        const MOVED_TO = ffi::IN_MOVED_TO;
+        const MOVED_TO = libc::IN_MOVED_TO;
 
         /// File or directory was opened
         ///
@@ -289,7 +287,7 @@ bitflags! {
         /// directory itself, as well as objects inside the directory.
         ///
         /// See [`inotify_sys::IN_OPEN`].
-        const OPEN = ffi::IN_OPEN;
+        const OPEN = libc::IN_OPEN;
 
         /// Watch was removed
         ///
@@ -300,21 +298,21 @@ bitflags! {
         /// See [`inotify_sys::IN_IGNORED`].
         ///
         /// [`Watches::remove`]: crate::Watches::remove
-        const IGNORED = ffi::IN_IGNORED;
+        const IGNORED = libc::IN_IGNORED;
 
         /// Event related to a directory
         ///
         /// The subject of the event is a directory.
         ///
         /// See [`inotify_sys::IN_ISDIR`].
-        const ISDIR = ffi::IN_ISDIR;
+        const ISDIR = libc::IN_ISDIR;
 
         /// Event queue overflowed
         ///
         /// The event queue has overflowed and events have presumably been lost.
         ///
         /// See [`inotify_sys::IN_Q_OVERFLOW`].
-        const Q_OVERFLOW = ffi::IN_Q_OVERFLOW;
+        const Q_OVERFLOW = libc::IN_Q_OVERFLOW;
 
         /// File system containing watched object was unmounted.
         /// File system was unmounted
@@ -324,7 +322,7 @@ bitflags! {
         /// generated for the same watch descriptor.
         ///
         /// See [`inotify_sys::IN_UNMOUNT`].
-        const UNMOUNT = ffi::IN_UNMOUNT;
+        const UNMOUNT = libc::IN_UNMOUNT;
     }
 }
 
@@ -577,8 +575,6 @@ impl Error for EventMaskParseError {}
 mod tests {
     use std::{io::prelude::*, mem, slice, sync};
 
-    use inotify_sys as ffi;
-
     use crate::{EventMask, EventMaskParseError};
 
     use super::{Event, EventAuxiliaryFlags, EventKind, ParsedEventMask};
@@ -588,7 +584,7 @@ mod tests {
         let mut buffer = [0u8; 1024];
 
         // First, put a normal event into the buffer
-        let event = ffi::inotify_event {
+        let event = libc::inotify_event {
             wd: 0,
             mask: 0,
             cookie: 0,
