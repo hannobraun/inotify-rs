@@ -1,7 +1,7 @@
 name: Rust
 
 env:
-  MSRV: "1.70"
+  MSRV: "1.71"
 
 on: [push, pull_request]
 

@@ -3,7 +3,7 @@
 name    = "inotify"
 version = "0.11.5"
 edition = "2018"
-rust-version = "1.70"
+rust-version = "1.71"
 
 description   = "Idiomatic wrapper for inotify"
 documentation = "https://docs.rs/inotify"
@@ -28,7 +28,7 @@ bitflags     = "2"
 futures-util = { version = "0.3.30", optional = true }
 inotify-sys  = "0.1.8"
 libc         = "0.2"
-tokio        = { version = "1.40.0", optional = true, features = ["net"] }
+tokio        = { version = "1.53.3", optional = true, features = ["net"] }
 
 [dev-dependencies]
 maplit = "1.0"
