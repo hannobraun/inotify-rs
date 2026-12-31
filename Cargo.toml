@@ -13,7 +13,6 @@ readme = "README.md"
 
 keywords = ["inotify", "linux"]
 categories = ["api-bindings", "filesystem"]
-exclude = ["/inotify-rs.sublime-project"]
 
 [package.metadata.docs.rs]
 all-features = true
