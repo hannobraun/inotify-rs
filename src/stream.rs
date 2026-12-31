@@ -1,6 +1,6 @@
 use std::{
     io,
-    os::unix::io::AsRawFd,
+    os::unix::io::{AsFd, AsRawFd, OwnedFd, RawFd},
     pin::Pin,
     sync::Arc,
     task::{Context, Poll},
@@ -15,12 +15,28 @@ use crate::util::read_into_buffer;
 use crate::watches::Watches;
 use crate::Inotify;
 
+/// The descriptor that an [`EventStream`] registers with Tokio
+#[derive(Debug)]
+struct StreamFd {
+    // Shared with `Watches` and `WatchDescriptor`, which use it to identify the
+    // inotify instance.
+    inotify: Arc<FdGuard>,
+    // A duplicate that nothing outside of this struct can reach or close.
+    registered: OwnedFd,
+}
+
+impl AsRawFd for StreamFd {
+    fn as_raw_fd(&self) -> RawFd {
+        self.registered.as_raw_fd()
+    }
+}
+
 /// Stream of inotify events
 ///
 /// Allows for streaming events returned by [`Inotify::into_event_stream`].
 #[derive(Debug)]
 pub struct EventStream<T> {
-    fd: AsyncFd<Arc<FdGuard>>,
+    fd: AsyncFd<StreamFd>,
     buffer: T,
     buffer_pos: usize,
     unused_bytes: usize,
@@ -32,8 +48,20 @@ where
 {
     /// Returns a new `EventStream` associated with the default reactor.
     pub(crate) fn new(fd: Arc<FdGuard>, buffer: T) -> io::Result<Self> {
+        let registered = fd.as_fd().try_clone_to_owned()?;
+        let fd = StreamFd {
+            inotify: fd,
+            registered,
+        };
+
+        // Safety: `StreamFd::as_raw_fd` returns `registered`, which `StreamFd`
+        // owns and never replaces or hands out. It therefore stays open, and
+        // keeps referring to the same file description, until the `AsyncFd`
+        // is dropped or gives the `StreamFd` back through `into_inner`.
+        let fd = unsafe { AsyncFd::register_with_interest(fd, Interest::READABLE) }?;
+
         Ok(EventStream {
-            fd: AsyncFd::with_interest(fd, Interest::READABLE)?,
+            fd,
             buffer,
             buffer_pos: 0,
             unused_bytes: 0,
@@ -43,13 +71,13 @@ where
     /// Returns an instance of `Watches` to add and remove watches.
     /// See [`Watches::add`] and [`Watches::remove`].
     pub fn watches(&self) -> Watches {
-        Watches::new(self.fd.get_ref().clone())
+        Watches::new(self.fd.get_ref().inotify.clone())
     }
 
     /// Consumes the `EventStream` instance and returns an `Inotify` using the original
     /// file descriptor that was passed from `Inotify` to create the `EventStream`.
     pub fn into_inotify(self) -> Inotify {
-        Inotify::from_file_descriptor(self.fd.into_inner())
+        Inotify::from_file_descriptor(self.fd.into_inner().inotify)
     }
 }
 
@@ -79,7 +107,7 @@ where
         // there, and we only take complete events out. That means we have at
         // least one event in there and can call `from_buffer` to take it out.
         let (bytes_consumed, event) = Event::from_buffer(
-            Arc::downgrade(self_.fd.get_ref()),
+            Arc::downgrade(&self_.fd.get_ref().inotify),
             &self_.buffer.as_ref()[self_.buffer_pos..],
         );
         self_.buffer_pos += bytes_consumed;
@@ -89,11 +117,7 @@ where
     }
 }
 
-fn read(
-    fd: &AsyncFd<Arc<FdGuard>>,
-    buffer: &mut [u8],
-    cx: &mut Context,
-) -> Poll<io::Result<usize>> {
+fn read(fd: &AsyncFd<StreamFd>, buffer: &mut [u8], cx: &mut Context) -> Poll<io::Result<usize>> {
     let mut guard = ready!(fd.poll_read_ready(cx))?;
     let result = guard.try_io(|_| {
         let read = read_into_buffer(fd.as_raw_fd(), buffer);
